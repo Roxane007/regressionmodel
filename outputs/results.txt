@@ -1,0 +1,68 @@
+Used car prices: dealer buy decision
+
+Data
+  Sales file: data/used_car_sales.csv (240 cars sold in the last year).
+  Auction file: data/auction_lots.csv (40 lots). Not used to fit the model.
+  Split: 168 training cars (70%), 72 test cars (30%).
+  Random split seed: 42.
+  Reconditioning and lot cost: $1,500 per car.
+
+Full training model
+  Outcome: Sale_Price
+  Features: Mileage_K, Age_Years, Horsepower, Accident_Yes, Num_Owners
+  Adjusted R²: 0.8691
+  R²: 0.8730
+  Coefficients (dollars):
+    const            21698.63   p=3.128e-45
+    Mileage_K          -78.59   p=6.627e-08
+    Age_Years        -1300.64   p=5.536e-11
+    Horsepower          75.02   p=1.243e-34
+    Accident_Yes     -2171.78   p=3.665e-05
+    Num_Owners          62.92   p=0.8653
+
+What the coefficients mean
+  Intercept: a car with the zero point of every feature is predicted at $21,699.
+  Each slope is the change in predicted lot sale price associated with:
+    Mileage_K: -$79 lower for each additional 1,000 miles on the odometer (p=6.627e-08).
+    Age_Years: -$1,301 lower for each additional year of age (p=5.536e-11).
+    Horsepower: $75 higher for each additional horsepower (p=1.243e-34).
+    Accident_Yes: -$2,172 lower for a vehicle-history accident (versus no accident) (p=3.665e-05).
+    Num_Owners: $63 higher for each additional previous owner (p=0.8653).
+  Features that do not clear p < 0.05: Num_Owners.
+
+Reduced training model
+  Features: Mileage_K, Age_Years, Horsepower, Accident_Yes
+  Adjusted R²: 0.8698
+  R²: 0.8730
+  Coefficients (dollars):
+    const            21762.40   p=7.353e-49
+    Mileage_K          -78.15   p=4.316e-08
+    Age_Years        -1291.63   p=1.159e-11
+    Horsepower          75.02   p=7.786e-35
+    Accident_Yes     -2176.64   p=3.253e-05
+
+Model handed over as v1
+  Version: reduced
+  Features: Mileage_K, Age_Years, Horsepower, Accident_Yes
+  Training adjusted R²: 0.8698
+  Why: The reduced model drops every training feature with p >= 0.05. Its adjusted R² is at least as high as the full model, so those features do not earn their place.
+
+Fit on test cars the model never saw
+  Baseline (training average $25,851 for every car)
+    R²: -0.0137
+    Typical error (RMSE): $6,494
+  v1
+    R²: 0.8227
+    Typical error (RMSE): $2,716
+  Chart: outputs/test_predicted_vs_actual.png
+
+Auction decision rule
+  Buy if auction price + $1,500 is below the predicted sale price; otherwise pass.
+  Profit on a purchased car is later sale price - auction price - $1,500.
+  Baseline buys when auction price + $1,500 is below $25,851.
+
+Auction results (40 lots)
+  Baseline: bought 14, money-losing buys 10, total profit -$6,000.
+  v1: bought 17, money-losing buys 6, total profit $15,800.
+  Difference (v1 minus baseline): $21,800.
+  Lot-level decisions: outputs/auction_decisions.csv
